@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - RealTalk</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>RealTalk</h1>
+            <p>Admin Dashboard</p>
+        </header>
+        
+        <main class="dashboard">
+            <div class="dashboard-header">
+                <h2>Welcome, <span id="adminName"></span></h2>
+                <div class="button-group">
+                    <button id="backBtn" class="back-btn">Back to Home</button>
+                    <button id="viewStudentsBtn" class="btn-view">Students</button>
+                    <button id="viewCounselorsBtn" class="btn-view">Counselors</button>
+                    <button id="logoutBtn" class="logout-btn">Logout</button>
+                </div>
+            </div>
+            
+            <div class="dashboard-content">
+                <div class="stats-container">
+                    <div class="stat-card">
+                        <h3>Total Students</h3>
+                        <p id="totalStudents">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Total Counselors</h3>
+                        <p id="totalCounselors">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Pending Approvals</h3>
+                        <p id="pendingApprovals">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Total Appointments</h3>
+                        <p id="totalAppointments">0</p>
+                    </div>
+                </div>
+                
+                <div class="stats-container">
+                    <div class="stat-card">
+                        <h3>Total Earnings</h3>
+                        <p id="totalEarnings">₹0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Total Payouts</h3>
+                        <p id="totalPayouts">₹0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Net Profit</h3>
+                        <p id="netProfit">₹0</p>
+                    </div>
+                </div>
+                
+                <div class="counselor-list" id="counselorsSection">
+                    <h3>Counselor Management</h3>
+                    <div class="form-group" style="margin-bottom: 10px;">
+                        <label for="adminCounselorSearch">Search counselors</label>
+                        <input type="text" id="adminCounselorSearch" placeholder="Search by name or email">
+                    </div>
+                    <div id="counselorsList">
+                        <!-- Counselors will be listed here dynamically -->
+                    </div>
+                </div>
+                
+                <div class="appointment-list">
+                    <h3>Appointment Management</h3>
+                    <div id="appointmentsList">
+                        <!-- Appointments will be listed here dynamically -->
+                    </div>
+                </div>
+                <div class="counselor-list" style="margin-top: 24px;" id="studentsSection">
+                    <h3>Student Management</h3>
+                    <div class="form-group" style="margin-bottom: 10px;">
+                        <label for="adminStudentSearch">Search students</label>
+                        <input type="text" id="adminStudentSearch" placeholder="Search by name or email">
+                    </div>
+                    <div id="studentsList"></div>
+                </div>
+            </div>
+        </main>
+        
+        <footer>
+            <p>&copy; 2023 RealTalk. All rights reserved.</p>
+        </footer>
+    </div>
+    
+    <script src="js/script.js"></script>
+    <script>
+        
+        // DOM Elements
+        const adminName = document.getElementById('adminName');
+        const totalStudents = document.getElementById('totalStudents');
+        const totalCounselors = document.getElementById('totalCounselors');
+        const pendingApprovals = document.getElementById('pendingApprovals');
+        const totalAppointments = document.getElementById('totalAppointments');
+        const totalEarnings = document.getElementById('totalEarnings');
+        const totalPayouts = document.getElementById('totalPayouts');
+        const netProfit = document.getElementById('netProfit');
+        const counselorsList = document.getElementById('counselorsList');
+        const studentsList = document.getElementById('studentsList');
+        const counselorsSection = document.getElementById('counselorsSection');
+        const studentsSection = document.getElementById('studentsSection');
+        const viewStudentsBtn = document.getElementById('viewStudentsBtn');
+        const viewCounselorsBtn = document.getElementById('viewCounselorsBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        
+        // Check if user is logged in and is admin
+        const currentUser = JSON.parse(sessionStorage.getItem('currentUser'));
+        if (!currentUser || currentUser.type !== 'admin') {
+            window.location.href = 'index.html';
+        }
+        
+        // Display admin name
+        adminName.textContent = currentUser.name;
+        
+        // Load and display statistics
+        function loadStats() {
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const counselors = JSON.parse(localStorage.getItem('counselors')) || [];
+            const appointments = JSON.parse(localStorage.getItem('appointments')) || [];
+            const payments = JSON.parse(localStorage.getItem('payments')) || [];
+            
+            // Basic stats
+            totalStudents.textContent = users.length;
+            totalCounselors.textContent = counselors.length;
+            const pendingCount = counselors.filter(c => !c.approved).length;
+            pendingApprovals.textContent = pendingCount;
+            
+            // Appointment stats
+            totalAppointments.textContent = appointments.length;
+            
+            // Financial stats
+            const studentPayments = payments.filter(p => p.type === 'booking').reduce((total, p) => total + p.amount, 0);
+            const counselorPayouts = payments.filter(p => p.type === 'payout').reduce((total, p) => total + p.amount, 0);
+            const profit = studentPayments - counselorPayouts;
+            
+            totalEarnings.textContent = `₹${studentPayments}`;
+            totalPayouts.textContent = `₹${counselorPayouts}`;
+            netProfit.textContent = `₹${profit}`;
+        }
+        
+        // Load and display counselors with search and sort (newest first)
+        function loadCounselors() {
+            const counselors = JSON.parse(localStorage.getItem('counselors')) || [];
+            const query = (document.getElementById('adminCounselorSearch')?.value || '').toLowerCase();
+            const filtered = counselors
+                .filter(c => !query || c.name.toLowerCase().includes(query) || c.email.toLowerCase().includes(query))
+                .sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+            counselorsList.innerHTML = '';
+            
+            if (filtered.length === 0) {
+                counselorsList.innerHTML = '<p>No counselors registered yet.</p>';
+                return;
+            }
+            
+            filtered.forEach((counselor, index) => {
+                const counselorItem = document.createElement('div');
+                counselorItem.className = 'counselor-item';
+                
+                const statusBadge = counselor.approved ? 
+                    '<span style="color: #27ae60; font-weight: bold;">Approved</span>' : 
+                    '<span style="color: #e74c3c; font-weight: bold;">Pending</span>';
+                
+                counselorItem.innerHTML = `
+                    <div class="counselor-info">
+                        <h4>${counselor.name}</h4>
+                        <p>Email: ${counselor.email}</p>
+                        <p>Status: ${statusBadge}</p>
+                    </div>
+                    <div class="counselor-actions">
+                        <button class="btn-view" data-email="${counselor.email}" data-action="view">View Resume</button>
+                        ${!counselor.approved ? 
+                            `<button class="btn-approve" data-email="${counselor.email}" data-action="approve">Approve</button>
+                            <button class="btn-reject" data-email="${counselor.email}" data-action="reject">Reject</button>` : 
+                            `<button class="btn-reject" data-email="${counselor.email}" data-action="revoke">Revoke Approval</button>`
+                        }
+                    </div>
+                `;
+                
+                counselorsList.appendChild(counselorItem);
+            });
+            
+            // Add event listeners to the buttons
+            counselorsList.querySelectorAll('button[data-action]').forEach(button => {
+                // Remove any existing event listeners
+                button.replaceWith(button.cloneNode(true));
+            });
+            
+            // Add fresh event listeners
+            counselorsList.querySelectorAll('button[data-action]').forEach(button => {
+                button.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const email = this.getAttribute('data-email');
+                    const action = this.getAttribute('data-action');
+                    
+                    console.log('Button clicked:', { email, action });
+                    
+                    switch(action) {
+                        case 'view':
+                            viewResume(email);
+                            break;
+                        case 'approve':
+                            approveCounselor(email);
+                            break;
+                        case 'reject':
+                            rejectCounselor(email);
+                            break;
+                        case 'revoke':
+                            revokeCounselor(email);
+                            break;
+                    }
+                });
+            });
+        }
+
+        // Load and display students with search and sort (newest first)
+        function loadStudents() {
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const query = (document.getElementById('adminStudentSearch')?.value || '').toLowerCase();
+            const filtered = users
+                .filter(u => !query || u.name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query))
+                .sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+            studentsList.innerHTML = '';
+            if (filtered.length === 0) {
+                studentsList.innerHTML = '<p>No students found.</p>';
+                return;
+            }
+            filtered.forEach(student => {
+                const item = document.createElement('div');
+                item.className = 'counselor-item';
+                item.innerHTML = `
+                    <div class="counselor-info">
+                        <h4>${student.name}</h4>
+                        <p>Email: ${student.email}</p>
+                        <p>Qualification: ${student.qualification || '-'}</p>
+                    </div>
+                `;
+                studentsList.appendChild(item);
+            });
+        }
+
+        // Search listeners
+        const adminCounselorSearch = document.getElementById('adminCounselorSearch');
+        if (adminCounselorSearch) {
+            adminCounselorSearch.addEventListener('input', () => loadCounselors());
+        }
+        const adminStudentSearch = document.getElementById('adminStudentSearch');
+        if (adminStudentSearch) {
+            adminStudentSearch.addEventListener('input', () => loadStudents());
+        }
+
+        // Toggle views
+        function showStudents() {
+            studentsSection.style.display = '';
+            counselorsSection.style.display = 'none';
+        }
+        function showCounselors() {
+            counselorsSection.style.display = '';
+            studentsSection.style.display = 'none';
+        }
+        viewStudentsBtn.addEventListener('click', showStudents);
+        viewCounselorsBtn.addEventListener('click', showCounselors);
+        // Default to showing students first
+        showStudents();
+        
+        // View counselor resume
+        function viewResume(email) {
+            const counselors = JSON.parse(localStorage.getItem('counselors')) || [];
+            const counselor = counselors.find(c => c.email === email);
+            
+            if (counselor && counselor.resumeData) {
+                const newWindow = window.open();
+                newWindow.document.write(`
+                    <html>
+                        <head>
+                            <title>${counselor.name}'s Resume</title>
+                            <style>
+                                body { font-family: Arial, sans-serif; padding: 20px; }
+                                h1 { color: #2c3e50; }
+                                .resume-container { margin-top: 20px; }
+                            </style>
+                        </head>
+                        <body>
+                            <h1>${counselor.name}'s Resume</h1>
+                            <div class="resume-container">
+                                <iframe src="${counselor.resumeData}" width="100%" height="600px"></iframe>
+                            </div>
+                        </body>
+                    </html>
+                `);
+            }
+        }
+        
+        // Approve counselor
+        function approveCounselor(email) {
+            console.log('approveCounselor called with email:', email);
+            
+            const counselors = JSON.parse(localStorage.getItem('counselors')) || [];
+            console.log('All counselors:', counselors);
+            
+            const counselorIndex = counselors.findIndex(c => c.email === email);
+            console.log('Found counselor at index:', counselorIndex);
+            
+            if (counselorIndex !== -1) {
+                counselors[counselorIndex].approved = true;
+                localStorage.setItem('counselors', JSON.stringify(counselors));
+                
+                console.log('Counselor approved successfully');
+                
+                loadStats();
+                loadCounselors();
+                
+                alert(`${counselors[counselorIndex].name} has been approved as a counselor.`);
+            } else {
+                console.log('Counselor not found!');
+                alert('Counselor not found!');
+            }
+        }
+        
+        // Reject counselor
+        function rejectCounselor(email) {
+            const counselors = JSON.parse(localStorage.getItem('counselors')) || [];
+            const counselorIndex = counselors.findIndex(c => c.email === email);
+            
+            if (counselorIndex !== -1) {
+                const counselorName = counselors[counselorIndex].name;
+                
+                if (confirm(`Are you sure you want to reject ${counselorName} as a counselor?`)) {
+                    counselors.splice(counselorIndex, 1);
+                    localStorage.setItem('counselors', JSON.stringify(counselors));
+                    
+                    loadStats();
+                    loadCounselors();
+                    
+                    alert('Counselor has been rejected and removed from the system.');
+                }
+            } else {
+                alert('Counselor not found!');
+            }
+        }
+        
+        // Revoke counselor approval
+        function revokeCounselor(email) {
+            const counselors = JSON.parse(localStorage.getItem('counselors')) || [];
+            const counselorIndex = counselors.findIndex(c => c.email === email);
+            
+            if (counselorIndex !== -1) {
+                const counselorName = counselors[counselorIndex].name;
+                
+                if (confirm(`Are you sure you want to revoke approval for ${counselorName}?`)) {
+                    counselors[counselorIndex].approved = false;
+                    localStorage.setItem('counselors', JSON.stringify(counselors));
+                    
+                    loadStats();
+                    loadCounselors();
+                    
+                    alert(`Approval for ${counselorName} has been revoked.`);
+                }
+            } else {
+                alert('Counselor not found!');
+            }
+        }
+        
+        // Back button functionality
+        const backBtn = document.getElementById('backBtn');
+        backBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            window.location.href = 'index.html';
+        });
+        
+        
+        
+        // Logout functionality
+        logoutBtn.addEventListener('click', () => {
+            sessionStorage.removeItem('currentUser');
+            window.location.href = 'index.html';
+        });
+        
+        // Load and display appointments
+        function loadAppointments() {
+            const appointments = JSON.parse(localStorage.getItem('appointments')) || [];
+            const payments = JSON.parse(localStorage.getItem('payments')) || [];
+            const appointmentsList = document.getElementById('appointmentsList');
+            
+            appointmentsList.innerHTML = '';
+            
+            if (appointments.length === 0) {
+                appointmentsList.innerHTML = '<p>No appointments made yet.</p>';
+                return;
+            }
+            
+            appointments.forEach((appointment) => {
+                const appointmentItem = document.createElement('div');
+                appointmentItem.className = 'counselor-item'; // Reusing the same style
+                
+                // Check if payout was already made
+                const payoutMade = payments.some(p => 
+                    p.type === 'payout' && 
+                    p.appointmentId === appointment.id
+                );
+                
+                appointmentItem.innerHTML = `
+                    <div class="counselor-info">
+                        <h4>Appointment ID: ${appointment.id.substring(0, 8)}</h4>
+                        <p>Student: ${appointment.studentName}</p>
+                        <p>Counselor: ${appointment.counselorName}</p>
+                        <p>Booked on: ${new Date(appointment.bookingTime).toLocaleString()}</p>
+                        <p>Status: ${Date.now() < appointment.expiryTime ? 'Active' : 'Expired'}</p>
+                        <p>Payment: ₹1499 (Received)</p>
+                        <p>Counselor Payout: ${payoutMade ? '₹500 (Paid)' : 'Pending'}</p>
+                    </div>
+                    <div class="counselor-actions">
+                        ${!payoutMade ? 
+                            `<button class="btn-approve" onclick="payCounselor('${appointment.id}', '${appointment.counselorName}', '${appointment.counselorEmail}')">Pay Counselor ₹500</button>` : 
+                            `<span style="color: #27ae60; font-weight: bold;">Paid</span>`
+                        }
+                    </div>
+                `;
+                
+                appointmentsList.appendChild(appointmentItem);
+            });
+        }
+        
+        // Pay counselor for an appointment
+        function payCounselor(appointmentId, counselorName, counselorEmail) {
+            if (confirm(`Are you sure you want to pay ₹500 to ${counselorName} for this appointment?`)) {
+                // Create payment record
+                const payment = {
+                    id: 'payout_' + Date.now(),
+                    type: 'payout',
+                    appointmentId: appointmentId,
+                    counselorName: counselorName,
+                    counselorEmail: counselorEmail,
+                    amount: 500,
+                    timestamp: Date.now()
+                };
+                
+                // Save to localStorage
+                const payments = JSON.parse(localStorage.getItem('payments')) || [];
+                payments.push(payment);
+                localStorage.setItem('payments', JSON.stringify(payments));
+                
+                // Reload data
+                loadStats();
+                loadAppointments();
+                
+                alert(`Payment of ₹500 has been made to ${counselorName}.`);
+            }
+        }
+        
+        // Initialize dashboard
+        loadStats();
+        loadCounselors();
+        loadStudents();
+        loadAppointments();
+    </script>
+</body>
+</html>

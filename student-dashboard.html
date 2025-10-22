@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - RealTalk</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* Additional styles for appointment booking and chat */
+        .hidden {
+            display: none;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        /* Ensure hidden wins over modal's display */
+        .modal.hidden {
+            display: none;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 5px;
+            width: 90%;
+            max-width: 500px;
+            position: relative;
+        }
+        
+        .close-btn, .close-chat-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 24px;
+            cursor: pointer;
+            background: none;
+            border: none;
+        }
+        
+        .payment-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .payment-success {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .payment-success h3 {
+            color: #4CAF50;
+        }
+        
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 500px;
+            max-height: 80vh;
+        }
+        
+        .chat-header {
+            padding: 10px;
+            background-color: #f1f1f1;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .message {
+            padding: 10px;
+            border-radius: 5px;
+            max-width: 70%;
+            word-wrap: break-word;
+        }
+        
+        .sent-message {
+            align-self: flex-end;
+            background-color: #DCF8C6;
+        }
+        
+        .received-message {
+            align-self: flex-start;
+            background-color: #f1f1f1;
+        }
+        
+        .system-message {
+            align-self: center;
+            background-color: #e6e6e6;
+            font-style: italic;
+        }
+        
+        .message-content {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .message-time {
+            font-size: 0.8em;
+            color: #888;
+            align-self: flex-end;
+        }
+        
+        .chat-input {
+            display: flex;
+            padding: 10px;
+            border-top: 1px solid #ddd;
+        }
+        
+        .chat-input input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        
+        .chat-input button {
+            margin-left: 10px;
+        }
+        
+        .appointment-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+        
+        .btn-chat {
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .btn-chat:hover {
+            background-color: #0b7dda;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>RealTalk</h1>
+            <p>Student Dashboard</p>
+        </header>
+        
+        <main class="dashboard">
+            <div class="dashboard-header">
+            <h2>Welcome, <span id="studentName"></span></h2>
+            <div class="button-group">
+                <button id="backBtn" class="back-btn">Back to Home</button>
+                
+                <button id="logoutBtn" class="logout-btn">Logout</button>
+            </div>
+        </div>
+            
+            <div class="dashboard-content">
+                <div class="welcome-message">
+                    <h3>Welcome to RealTalk Career Guidance Platform</h3>
+                    <p>You are now registered as a student. Here you can access career guidance resources and connect with counselors.</p>
+                </div>
+                
+                <!-- Payment Modal -->
+                <div id="paymentModal" class="modal hidden">
+                    <div class="modal-content">
+                        <span class="close-btn">&times;</span>
+                        <h3>Book Appointment with <span id="selectedCounselor"></span></h3>
+                        <p>Fee: ₹1499</p>
+                        
+                        <form id="paymentForm">
+                            <div class="form-group">
+                                <label for="cardName">Name on Card</label>
+                                <input type="text" id="cardName" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="cardNumber">Card Number</label>
+                                <input type="text" id="cardNumber" placeholder="1234 5678 9012 3456" required>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="expiryDate">Expiry Date</label>
+                                    <input type="text" id="expiryDate" placeholder="MM/YY" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="cvv">CVV</label>
+                                    <input type="text" id="cvv" placeholder="123" required>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary">Pay ₹1499</button>
+                        </form>
+                        
+                        <div id="paymentSuccess" class="hidden">
+                            <div class="success-message">
+                                <h3>Payment Successful!</h3>
+                                <p>Your appointment has been booked successfully.</p>
+                                <p>You can now chat with your counselor for the next 24 hours.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Chat Modal -->
+                <div id="chatModal" class="modal hidden">
+                    <div class="modal-content">
+                        <button class="close-chat-btn">&times;</button>
+                        <h2>Chat with <span id="chatCounselorName"></span></h2>
+                        <p>Time remaining: <span id="chatExpiry"></span></p>
+                        <div id="chatMessages" class="chat-messages"></div>
+                        <form id="chatForm" class="chat-form">
+                            <input type="text" id="messageInput" placeholder="Type your message..." required>
+                            <button type="submit">Send</button>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- My Appointments Section -->
+                <div class="my-appointments">
+                    <h3>My Appointments</h3>
+                    <div id="appointmentsList">
+                        <!-- Active appointments will be listed here -->
+                    </div>
+                </div>
+                
+                <div class="counselor-list">
+                    <h3>Available Counselors</h3>
+                    <div class="form-group" style="margin-bottom: 10px;">
+                        <label for="studentSearch">Search counselors</label>
+                        <input type="text" id="studentSearch" placeholder="Search by name or email">
+                    </div>
+                    <div id="counselorsList">
+                        <!-- Counselors will be listed here dynamically -->
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <footer>
+            <p>&copy; 2023 RealTalk. All rights reserved.</p>
+        </footer>
+    </div>
+    
+    <script src="js/script.js"></script>
+    <script>
+        
+        // DOM Elements
+        const studentName = document.getElementById('studentName');
+        const counselorsList = document.getElementById('counselorsList');
+        const appointmentsList = document.getElementById('appointmentsList');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const paymentModal = document.getElementById('paymentModal');
+        const chatModal = document.getElementById('chatModal');
+        const selectedCounselor = document.getElementById('selectedCounselor');
+        const chatCounselorName = document.getElementById('chatCounselorName');
+        const chatExpiry = document.getElementById('chatExpiry');
+        const closeBtn = document.querySelector('.close-btn');
+        const closeChatBtn = document.querySelector('.close-chat-btn');
+        const paymentForm = document.getElementById('paymentForm');
+        const paymentSuccess = document.getElementById('paymentSuccess');
+        const chatMessages = document.getElementById('chatMessages');
+        const chatForm = document.getElementById('chatForm');
+        const messageInput = document.getElementById('messageInput');
+        
+        // Ensure chat modal is hidden on page load
+        chatModal.classList.add('hidden');
+        
+        // Force hide chat modal with inline style
+        chatModal.style.display = 'none';
+        // Force hide payment modal as well to avoid overlay on load
+        paymentModal.classList.add('hidden');
+        paymentModal.style.display = 'none';
+        
+        // Initialize appointments in localStorage if not exists
+        if (!localStorage.getItem('appointments')) {
+            localStorage.setItem('appointments', JSON.stringify([]));
+        }
+        
+        // Initialize messages in localStorage if not exists
+        if (!localStorage.getItem('messages')) {
+            localStorage.setItem('messages', JSON.stringify([]));
+        }
+        
+        // Initialize payments in localStorage if not exists
+        if (!localStorage.getItem('payments')) {
+            localStorage.setItem('payments', JSON.stringify([]));
+        }
+        
+        // Check if user is logged in and is a student
+        const currentUser = JSON.parse(sessionStorage.getItem('currentUser'));
+        if (!currentUser || currentUser.type !== 'student') {
+            window.location.href = 'index.html';
+        }
+        
+        // Display student name
+        studentName.textContent = currentUser.name;
+        
+        // Load and display approved counselors with search and sort (newest first)
+        function loadCounselors() {
+            const counselors = JSON.parse(localStorage.getItem('counselors')) || [];
+            const query = (document.getElementById('studentSearch')?.value || '').toLowerCase();
+            const approvedCounselors = counselors
+                .filter(c => c.approved)
+                .filter(c => !query || c.name.toLowerCase().includes(query) || c.email.toLowerCase().includes(query))
+                .sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+            
+            counselorsList.innerHTML = '';
+            
+            if (approvedCounselors.length === 0) {
+                counselorsList.innerHTML = '<p>No approved counselors available at the moment.</p>';
+                return;
+            }
+            
+            approvedCounselors.forEach(counselor => {
+                const counselorItem = document.createElement('div');
+                counselorItem.className = 'counselor-item';
+                
+                counselorItem.innerHTML = `
+                    <div class="counselor-info">
+                        <h4>${counselor.name}</h4>
+                        <p>Email: ${counselor.email}</p>
+                    </div>
+                    <div class="counselor-actions">
+                        <button class="btn-view" onclick="bookAppointment('${counselor.name}', '${counselor.email}')">Book Appointment (₹1499)</button>
+                    </div>
+                `;
+                
+                counselorsList.appendChild(counselorItem);
+            });
+        }
+
+        // Search input listener
+        const studentSearchInput = document.getElementById('studentSearch');
+        if (studentSearchInput) {
+            studentSearchInput.addEventListener('input', () => loadCounselors());
+        }
+        
+        // Load and display active appointments
+        function loadAppointments() {
+            const appointments = JSON.parse(localStorage.getItem('appointments')) || [];
+            const studentAppointments = appointments.filter(
+                app => app.studentName === currentUser.name && isAppointmentActive(app)
+            );
+            
+            appointmentsList.innerHTML = '';
+            
+            if (studentAppointments.length === 0) {
+                appointmentsList.innerHTML = '<p>You have no active appointments.</p>';
+                return;
+            }
+            
+            studentAppointments.forEach(appointment => {
+                const appointmentItem = document.createElement('div');
+                appointmentItem.className = 'appointment-item';
+                
+                const timeRemaining = getTimeRemaining(appointment);
+                
+                appointmentItem.innerHTML = `
+                    <div class="appointment-info">
+                        <h4>Appointment with ${appointment.counselorName}</h4>
+                        <p>Booked on: ${new Date(appointment.bookingTime).toLocaleString()}</p>
+                        <p>Time remaining: ${timeRemaining}</p>
+                    </div>
+                    <div class="appointment-actions">
+                        <button class="btn-chat" onclick="openChat('${appointment.id}')">Open Chat</button>
+                    </div>
+                `;
+                
+                appointmentsList.appendChild(appointmentItem);
+            });
+        }
+        
+        // Book appointment (assigns random counselor at payment time)
+        function bookAppointment(counselorName, counselorEmail) {
+            selectedCounselor.textContent = 'Random Counselor';
+            paymentModal.classList.remove('hidden');
+            paymentModal.style.display = 'flex';
+        }
+        
+        // Close payment modal
+        closeBtn.addEventListener('click', () => {
+            paymentModal.classList.add('hidden');
+            paymentModal.style.display = 'none';
+            paymentForm.reset();
+            paymentSuccess.classList.add('hidden');
+        });
+        
+        // Close chat modal
+        closeChatBtn.addEventListener('click', () => {
+            chatModal.classList.add('hidden');
+            chatModal.style.display = 'none';
+        });
+        
+        // Process payment form submission
+        paymentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Mock payment processing (no actual validation)
+            setTimeout(() => {
+                // Hide payment form
+                paymentForm.classList.add('hidden');
+                
+                // Show success message
+                paymentSuccess.classList.remove('hidden');
+                
+                // Create new appointment with RANDOM approved counselor
+                const counselors = JSON.parse(localStorage.getItem('counselors')) || [];
+                const approvedCounselors = counselors.filter(c => c.approved);
+                if (approvedCounselors.length === 0) {
+                    alert('No approved counselors available at the moment. Please try again later.');
+                    paymentModal.classList.add('hidden');
+                    paymentModal.style.display = 'none';
+                    paymentForm.classList.remove('hidden');
+                    paymentSuccess.classList.add('hidden');
+                    return;
+                }
+                const currentCounselor = approvedCounselors[Math.floor(Math.random() * approvedCounselors.length)];
+                
+                const appointmentId = Date.now().toString();
+                const newAppointment = {
+                    id: appointmentId,
+                    studentName: currentUser.name,
+                    studentEmail: currentUser.email,
+                    counselorName: currentCounselor.name,
+                    counselorEmail: currentCounselor.email,
+                    bookingTime: Date.now(),
+                    expiryTime: Date.now() + (24 * 60 * 60 * 1000), // 24 hours from now
+                    amount: 1499
+                };
+                
+                // Save appointment to localStorage
+                const appointments = JSON.parse(localStorage.getItem('appointments')) || [];
+                appointments.push(newAppointment);
+                localStorage.setItem('appointments', JSON.stringify(appointments));
+                
+                // Save payment record
+                const payments = JSON.parse(localStorage.getItem('payments')) || [];
+                payments.push({
+                    id: Date.now().toString(),
+                    appointmentId: appointmentId,
+                    studentName: currentUser.name,
+                    counselorName: currentCounselor.name,
+                    amount: 1499,
+                    timestamp: Date.now(),
+                    type: 'booking'
+                });
+                localStorage.setItem('payments', JSON.stringify(payments));
+                
+                // Reload appointments after 2 seconds
+                setTimeout(() => {
+                    paymentModal.classList.add('hidden');
+                    paymentModal.style.display = 'none';
+                    paymentForm.reset();
+                    paymentSuccess.classList.add('hidden');
+                    paymentForm.classList.remove('hidden');
+                    loadAppointments();
+                    // No automatic chat opening
+                }, 2000);
+            }, 1000);
+        });
+        
+        // Open chat with counselor
+        function openChat(appointmentId) {
+            const appointments = JSON.parse(localStorage.getItem('appointments')) || [];
+            const appointment = appointments.find(app => app.id === appointmentId);
+            
+            if (!appointment || !isAppointmentActive(appointment)) {
+                alert('This appointment has expired or is not available.');
+                return;
+            }
+            
+            // Set chat counselor name
+            chatCounselorName.textContent = appointment.counselorName;
+            
+            // Set chat expiry time
+            updateChatExpiry(appointment);
+            
+            // Load chat messages
+            loadChatMessages(appointmentId);
+            
+            // Store current appointment ID in session
+            sessionStorage.setItem('currentChatAppointment', appointmentId);
+            
+            // Show chat modal
+            chatModal.classList.remove('hidden');
+            chatModal.style.display = 'flex';
+            
+            // Start expiry timer
+            startExpiryTimer(appointment);
+        }
+        
+        // Load chat messages for an appointment
+        function loadChatMessages(appointmentId) {
+            const messages = JSON.parse(localStorage.getItem('messages')) || [];
+            const appointmentMessages = messages.filter(msg => msg.appointmentId === appointmentId);
+            
+            chatMessages.innerHTML = '';
+            
+            const ensureRow = (contentHtml, type, nameInitial) => {
+                const row = document.createElement('div');
+                row.className = `chat-row ${type}`;
+                const avatar = document.createElement('div');
+                avatar.className = 'chat-avatar';
+                avatar.textContent = nameInitial;
+                const bubble = document.createElement('div');
+                bubble.className = `chat-bubble ${type === 'sent' ? 'bubble-sent' : 'bubble-received'}`;
+                bubble.innerHTML = contentHtml;
+                if (type === 'sent') { row.appendChild(bubble); row.appendChild(avatar); }
+                else { row.appendChild(avatar); row.appendChild(bubble); }
+                chatMessages.appendChild(row);
+            };
+
+            if (appointmentMessages.length === 0) {
+                ensureRow('<div>Start chatting with your counselor. This chat will be available for 24 hours.</div><div class="chat-meta">System</div>', 'received', 'C');
+            } else {
+                appointmentMessages.forEach(msg => {
+                    const isSent = msg.sender === currentUser.name;
+                    const time = new Date(msg.timestamp).toLocaleTimeString();
+                    ensureRow(`<div>${msg.content}</div><div class="chat-meta">${time}</div>`, isSent ? 'sent' : 'received', isSent ? currentUser.name.charAt(0).toUpperCase() : chatCounselorName.textContent.charAt(0).toUpperCase());
+                });
+            }
+            
+            // Scroll to bottom of chat
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+        
+        // Send chat message
+        chatForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const appointmentId = sessionStorage.getItem('currentChatAppointment');
+            const messageContent = messageInput.value.trim();
+            
+            if (!messageContent) return;
+            
+            // Create new message
+            const newMessage = {
+                appointmentId: appointmentId,
+                sender: currentUser.name,
+                senderType: 'student',
+                content: messageContent,
+                timestamp: Date.now()
+            };
+            
+            // Save message to localStorage
+            const messages = JSON.parse(localStorage.getItem('messages')) || [];
+            messages.push(newMessage);
+            localStorage.setItem('messages', JSON.stringify(messages));
+            
+            // Clear input
+            messageInput.value = '';
+            
+            // Reload messages
+            loadChatMessages(appointmentId);
+        });
+        
+        // Check if appointment is still active (within 24 hours)
+        function isAppointmentActive(appointment) {
+            return Date.now() < appointment.expiryTime;
+        }
+        
+        // Get formatted time remaining for appointment
+        function getTimeRemaining(appointment) {
+            const timeLeft = appointment.expiryTime - Date.now();
+            
+            if (timeLeft <= 0) {
+                return 'Expired';
+            }
+            
+            const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+            const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+            
+            return `${hours}h ${minutes}m`;
+        }
+        
+        // Update chat expiry time display
+        function updateChatExpiry(appointment) {
+            chatExpiry.textContent = getTimeRemaining(appointment);
+        }
+        
+        // Start timer to update expiry time
+        function startExpiryTimer(appointment) {
+            // Clear any existing timer
+            if (window.expiryTimer) {
+                clearInterval(window.expiryTimer);
+            }
+            
+            // Update every minute
+            window.expiryTimer = setInterval(() => {
+                if (isAppointmentActive(appointment)) {
+                    updateChatExpiry(appointment);
+                } else {
+                    clearInterval(window.expiryTimer);
+                    chatModal.classList.add('hidden');
+                    loadAppointments();
+                }
+            }, 60000); // Update every minute
+        }
+        
+        // Back button functionality
+        const backBtn = document.getElementById('backBtn');
+        backBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            window.location.href = 'index.html';
+            // Clear session data to ensure clean state
+            sessionStorage.removeItem('bookingCounselor');
+        });
+        
+        
+        
+        // Logout functionality
+        logoutBtn.addEventListener('click', () => {
+            sessionStorage.removeItem('currentUser');
+            window.location.href = 'index.html';
+        });
+        
+        // Initialize dashboard
+        loadCounselors();
+        loadAppointments();
+    </script>
+</body>
+</html>

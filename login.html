@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RealTalk - Student Career Guidance Platform</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>RealTalk</h1>
+            <p>Student Career Guidance Platform</p>
+            <div style="margin-top: 20px;">
+                <a href="homepage.html" style="color: #667eea; text-decoration: none; font-weight: 600; padding: 10px 20px; border: 2px solid #667eea; border-radius: 25px; transition: all 0.3s ease; display: inline-block;">
+                    <i class="fas fa-home" style="margin-right: 8px;"></i>Visit Homepage
+                </a>
+            </div>
+        </header>
+        <main>
+            <div class="auth-container">
+                <div class="auth-options">
+                    <button id="login-option" class="active">Login</button>
+                    <button id="register-option">Register</button>
+                </div>
+                
+                <!-- Login Form -->
+                <div id="login-form" class="auth-form">
+                    <h2>Login</h2>
+                    <form id="loginForm">
+                        <div class="form-group">
+                            <label for="loginName">Name</label>
+                            <input type="text" id="loginName" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="loginPassword">Password</label>
+                            <input type="password" id="loginPassword" name="password" required>
+                        </div>
+                        <button type="submit" class="btn-primary">Login</button>
+                        <p class="message" id="loginMessage"></p>
+                    </form>
+                </div>
+                
+                <!-- Registration Form -->
+                <div id="register-form" class="auth-form hidden">
+                    <h2>Register</h2>
+                    <div class="register-options">
+                        <button id="student-option" class="active">Student</button>
+                        <button id="counselor-option">Counselor</button>
+                    </div>
+                    
+                    <!-- Student Registration Form -->
+                    <form id="studentRegForm" class="register-form">
+                        <div class="form-group">
+                            <label for="studentName">Name</label>
+                            <input type="text" id="studentName" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="studentEmail">Email</label>
+                            <input type="email" id="studentEmail" name="email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="studentPassword">Create Password</label>
+                            <input type="password" id="studentPassword" name="password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="studentConfirmPassword">Confirm Password</label>
+                            <input type="password" id="studentConfirmPassword" name="confirmPassword" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="studentQualification">Qualification</label>
+                            <input type="text" id="studentQualification" name="qualification" required>
+                        </div>
+                        <button type="submit" class="btn-primary">Register</button>
+                        <p class="message" id="studentRegMessage"></p>
+                    </form>
+                    
+                    <!-- Counselor Registration Form -->
+                    <form id="counselorRegForm" class="register-form hidden">
+                        <div class="form-group">
+                            <label for="counselorName">Name</label>
+                            <input type="text" id="counselorName" name="name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="counselorEmail">Email</label>
+                            <input type="email" id="counselorEmail" name="email" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="counselorPassword">Create Password</label>
+                            <input type="password" id="counselorPassword" name="password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="counselorConfirmPassword">Confirm Password</label>
+                            <input type="password" id="counselorConfirmPassword" name="confirmPassword" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="counselorResume">Upload Resume</label>
+                            <input type="file" id="counselorResume" name="resume" required>
+                        </div>
+                        <button type="submit" class="btn-primary">Register</button>
+                        <p class="message" id="counselorRegMessage"></p>
+                    </form>
+                </div>
+            </div>
+        </main>
+        <footer>
+            <p>  RealTalk "Career guidance platform"</p>
+        </footer>
+    </div>
+    
+    <script src="js/script.js"></script>
+</body>
+</html>
